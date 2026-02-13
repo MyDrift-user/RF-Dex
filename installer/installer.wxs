@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Build with WiX v6 (dotnet tool) from repo root:
+    wix build installer/installer.wxs -ext WixToolset.UI.wixext -ext WixToolset.Util.wixext -d Version=1.0.0 -d SourceDir=artifacts\app -o artifacts\RF-DEX-1.0.0.msi
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+
+  <?ifndef Version ?>
+    <?define Version = "1.0.0" ?>
+  <?endif?>
+  <?ifndef SourceDir ?>
+    <?define SourceDir = "..\artifacts\app" ?>
+  <?endif?>
+  <?ifndef RepoRoot ?>
+    <?define RepoRoot = ".." ?>
+  <?endif?>
+
+  <Package
+    Name="RF-DEX"
+    Manufacturer="RF-DEX"
+    Version="$(var.Version)"
+    UpgradeCode="B1C2D3E4-F5A6-7890-BCDE-F01234567891"
+    Scope="perUserOrMachine"
+    InstallerVersion="500">
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of RF-DEX is already installed." />
+
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <!-- Disable the Windows Restart Manager so it doesn't show the "files in use" dialog -->
+    <Property Id="MSIRESTARTMANAGERCONTROL" Value="Disable" />
+
+    <!-- Close RF-DEX if it is running before install/uninstall -->
+    <util:CloseApplication Id="CloseRFDEX" Target="RF-DEX.exe" CloseMessage="yes" TerminateProcess="0" RebootPrompt="no" />
+
+    <!--
+      WixUI_Advanced dialog flow:
+        AdvancedWelcomeEulaDlg (EULA + one-click Install or Advanced button)
+          └─ Advanced → InstallScopeDlg (per-user / per-machine choice)
+                          ├─ per-user    → VerifyReadyDlg  (skip FeaturesDlg)
+                          └─ per-machine → InstallDirDlg → VerifyReadyDlg
+    -->
+    <UI>
+      <ui:WixUI Id="WixUI_Advanced" />
+
+      <!-- Skip FeaturesDlg on per-user path -->
+      <Publish Dialog="InstallScopeDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg"
+               Order="6" Condition="WixAppFolder = &quot;WixPerUserFolder&quot;" />
+      <!-- Skip FeaturesDlg on per-machine path -->
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg"
+               Order="5" Condition="WIXUI_INSTALLDIR_VALID = &quot;1&quot;" />
+
+      <!-- VerifyReadyDlg Back for fresh installs -->
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="InstallScopeDlg"
+               Order="4" Condition="NOT Installed AND WixAppFolder = &quot;WixPerUserFolder&quot;" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="InstallDirDlg"
+               Order="4" Condition="NOT Installed AND WixAppFolder = &quot;WixPerMachineFolder&quot;" />
+    </UI>
+
+    <!-- MIT license shown on the EULA page -->
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.RepoRoot)\installer\license.rtf" />
+
+    <!-- Folder name used in default path labels by InstallScopeDlg -->
+    <Property Id="ApplicationFolderName" Value="RF-DEX" />
+    <!-- Default to per-user install -->
+    <Property Id="WixAppFolder" Value="WixPerUserFolder" />
+
+    <Icon Id="AppIcon" SourceFile="$(var.RepoRoot)\src\RF-DEX\logo.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/RF-Dex" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/RF-Dex" />
+
+    <!--
+      APPLICATIONFOLDER is a compile-time placeholder.
+      WixUI_Advanced's custom actions set it at runtime based on WixAppFolder.
+    -->
+    <Directory Id="APPLICATIONFOLDER" Name="RF-DEX" />
+
+    <!-- Start Menu -->
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="AppStartMenuFolder" Name="RF-DEX" />
+    </StandardDirectory>
+
+    <!-- Desktop -->
+    <StandardDirectory Id="DesktopFolder" />
+
+    <ComponentGroup Id="AppComponents" Directory="APPLICATIONFOLDER">
+      <!-- Application files -->
+      <Files Include="$(var.SourceDir)\**" />
+
+      <!-- Start Menu shortcut -->
+      <Component Id="StartMenuShortcut" Directory="AppStartMenuFolder">
+        <Shortcut Id="StartMenuShortcutEntry"
+                  Name="RF-DEX"
+                  Description="Red light filter for Windows"
+                  Target="[APPLICATIONFOLDER]RF-DEX.exe"
+                  WorkingDirectory="APPLICATIONFOLDER"
+                  Icon="AppIcon" />
+        <RemoveFolder Id="RemoveStartMenuFolder" Directory="AppStartMenuFolder" On="uninstall" />
+        <RegistryValue Root="HKCU"
+                       Key="Software\RF-DEX\Install"
+                       Name="StartMenuShortcut"
+                       Type="integer" Value="1"
+                       KeyPath="yes" />
+      </Component>
+
+      <!-- Desktop shortcut -->
+      <Component Id="DesktopShortcut" Directory="DesktopFolder">
+        <Shortcut Id="DesktopShortcutEntry"
+                  Name="RF-DEX"
+                  Description="Red light filter for Windows"
+                  Target="[APPLICATIONFOLDER]RF-DEX.exe"
+                  WorkingDirectory="APPLICATIONFOLDER"
+                  Icon="AppIcon" />
+        <RegistryValue Root="HKCU"
+                       Key="Software\RF-DEX\Install"
+                       Name="DesktopShortcut"
+                       Type="integer" Value="1"
+                       KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <Feature Id="ProductFeature" Title="RF-DEX" Level="1">
+      <ComponentGroupRef Id="AppComponents" />
+    </Feature>
+
+  </Package>
+</Wix>

@@ -1,0 +1,106 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Get version from release tag
+        id: version
+        shell: pwsh
+        run: |
+          $tag = "${{ github.event.release.tag_name }}"
+          $version = $tag.TrimStart('v')
+          echo "VERSION=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      # ── Portable EXE ──────────────────────────────────────────────────────────
+      - name: Build portable EXE
+        shell: pwsh
+        run: |
+          dotnet publish src/RF-DEX/RF-DEX.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:Version=${{ steps.version.outputs.VERSION }} `
+            -o artifacts/portable
+
+      - name: Rename portable EXE
+        shell: pwsh
+        run: |
+          Move-Item artifacts/portable/RF-DEX.exe `
+            "artifacts/RF-DEX-${{ steps.version.outputs.VERSION }}-portable.exe"
+
+      # ── Inno Setup EXE installer ──────────────────────────────────────────────
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --no-progress -y
+
+      - name: Build framework-dependent binaries for installers
+        shell: pwsh
+        run: |
+          dotnet publish src/RF-DEX/RF-DEX.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained false `
+            -p:Version=${{ steps.version.outputs.VERSION }} `
+            -o artifacts/app
+
+      - name: Build Inno Setup installer
+        shell: pwsh
+        run: |
+          $version = "${{ steps.version.outputs.VERSION }}"
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" `
+            /DAppVersion=$version `
+            /DSourceDir="$((Get-Location).Path)\artifacts\app" `
+            /DOutputDir="$((Get-Location).Path)\artifacts" `
+            installer/setup.iss
+
+      # ── MSI installer ─────────────────────────────────────────────────────────
+      - name: Install WiX Toolset
+        shell: pwsh
+        run: dotnet tool install --global wix
+
+      - name: Add WiX extensions
+        shell: pwsh
+        run: |
+          wix extension add -g WixToolset.UI.wixext/6.0.2
+          wix extension add -g WixToolset.Util.wixext/6.0.2
+
+      - name: Build MSI
+        shell: pwsh
+        run: |
+          $version = "${{ steps.version.outputs.VERSION }}"
+          $root = (Get-Location).Path
+          wix build installer/installer.wxs `
+            -ext WixToolset.UI.wixext `
+            -ext WixToolset.Util.wixext `
+            -d Version=$version `
+            "-d" "SourceDir=$root\artifacts\app" `
+            "-d" "RepoRoot=$root" `
+            -o "artifacts/RF-DEX-$version.msi"
+
+      # ── Upload artifacts ───────────────────────────────────────────────────────
+      - name: Upload release assets
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/RF-DEX-${{ steps.version.outputs.VERSION }}-portable.exe
+            artifacts/RF-DEX-${{ steps.version.outputs.VERSION }}-setup.exe
+            artifacts/RF-DEX-${{ steps.version.outputs.VERSION }}.msi

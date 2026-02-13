@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- Soft radial glow behind the text -->
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%"   stop-color="#ff4444" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#ff4444" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Gradient for the circle ring -->
+    <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%"   stop-color="#ff6060"/>
+      <stop offset="100%" stop-color="#cc2020"/>
+    </linearGradient>
+
+    <!-- Gradient for the letters -->
+    <linearGradient id="textGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%"   stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#ffd6d6"/>
+    </linearGradient>
+
+    <!-- Subtle drop shadow for the text -->
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#990000" flood-opacity="0.6"/>
+    </filter>
+  </defs>
+
+  <!-- Background circle (dark) -->
+  <circle cx="256" cy="256" r="240" fill="#1a1a1a"/>
+
+  <!-- Radial red glow -->
+  <circle cx="256" cy="256" r="240" fill="url(#glow)"/>
+
+  <!-- Outer ring -->
+  <circle cx="256" cy="256" r="240" fill="none" stroke="url(#ringGrad)" stroke-width="12"/>
+
+  <!-- Inner accent ring -->
+  <circle cx="256" cy="256" r="210" fill="none" stroke="#ff4444" stroke-width="2" opacity="0.4"/>
+
+  <!-- "RF" lettering as paths (Arial Bold, 200px, centered at 256,278) -->
+  <path
+    d="M166.5684 327.5820L137.6621 327.5820L137.6621 184.4180L198.5020 184.4180Q221.4512 184.4180 231.8516 188.2754Q242.2520 192.1328 248.5020 201.9961Q254.7520 211.8594 254.7520 224.5547L254.7520 224.5547Q254.7520 240.6680 245.2793 251.1660Q235.8066 261.6641 216.9590 264.3984L216.9590 264.3984Q226.3340 269.8672 232.4375 276.4102Q238.5410 282.9531 248.8926 299.6523L248.8926 299.6523L266.3730 327.5820L231.8027 327.5820L210.9043 296.4297Q199.7715 279.7305 195.6699 275.3848Q191.5684 271.0391 186.9785 269.4277Q182.3887 267.8164 172.4277 267.8164L172.4277 267.8164L166.5684 267.8164L166.5684 327.5820ZM166.5684 208.6367L166.5684 244.9648L187.9551 244.9648Q208.7559 244.9648 213.9316 243.2070Q219.1074 241.4492 222.0371 237.1523Q224.9668 232.8555 224.9668 226.4102L224.9668 226.4102Q224.9668 219.1836 221.1094 214.7402Q217.2520 210.2969 210.2207 209.1250L210.2207 209.1250Q206.7051 208.6367 189.1270 208.6367L189.1270 208.6367L166.5684 208.6367ZM305.0996 327.5820L276.1934 327.5820L276.1934 184.4180L374.3379 184.4180L374.3379 208.6367L305.0996 208.6367L305.0996 242.5234L364.8652 242.5234L364.8652 266.7422L305.0996 266.7422L305.0996 327.5820Z"
+    fill="url(#textGrad)"
+    filter="url(#shadow)"
+  />
+</svg>

@@ -1,0 +1,27 @@
+# Build output
+**/bin/
+**/obj/
+**/publish/
+
+# Local artifacts (built by scripts/build.ps1)
+artifacts/
+
+# User-specific files
+*.user
+*.suo
+.vs/
+
+# NuGet
+*.nupkg
+packages/
+project.lock.json
+
+# Rider
+.idea/
+
+# VS Code
+.vscode/
+
+# OS
+Thumbs.db
+.DS_Store
